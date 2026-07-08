@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI Chat — Direct interaction with the local Mistral LLM.">
+    <title>AI Chat — SC Ticket Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="chat-page-body">
+
+    <!-- HEADER -->
+    <header id="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">💬</span>
+                <h1>AI <span class="accent">Chat</span></h1>
+            </div>
+            <nav class="header-nav">
+                <a href="/" class="nav-link">Ticket Analyzer</a>
+                <a href="/chat" class="nav-link active">Direct Chat</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="ollama-status" class="status-badge offline">
+                <span class="status-dot"></span>
+                <span class="status-text">Checking…</span>
+            </div>
+        </div>
+    </header>
+
+    <main id="chat-container">
+        <!-- Chat history -->
+        <div id="chat-messages" class="chat-messages">
+            <div class="message system">
+                <div class="message-content">
+                    <p>Hello! I am your AI Assistant powered by <strong>Mistral</strong>. How can I help you today?</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Overlay (Small) -->
+        <div id="chat-perf" class="chat-perf-monitor hidden">
+            <span class="perf-tag">Latency: <span id="chat-latency">-</span></span>
+            <span class="perf-tag">TPS: <span id="chat-tps">-</span></span>
+        </div>
+
+        <!-- Input area -->
+        <div class="chat-input-container">
+            <div class="input-wrapper">
+                <textarea id="chat-input" placeholder="Message Mistral..." rows="1"></textarea>
+                <button id="btn-send" class="btn-send" title="Send message">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+            <p class="input-hint">Mistral can make mistakes. Verify important info.</p>
+        </div>
+    </main>
+
+    <!-- TOASTS -->
+    <div id="toast-container"></div>
+
+    <script src="/static/js/chat.js"></script>
+</body>
+</html>

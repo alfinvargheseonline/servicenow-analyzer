@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered ServiceNow SC Ticket Analyzer — summarize and route tickets intelligently.">
+    <title>ServiceNow SC Ticket Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- ============================================================ -->
+    <!-- HEADER                                                        -->
+    <!-- ============================================================ -->
+    <header id="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">🧠</span>
+                <h1>ServiceNow <span class="accent">Ticket Analyzer</span></h1>
+            </div>
+            <nav class="header-nav">
+                <a href="/" class="nav-link active">Ticket Analyzer</a>
+                <a href="/chat" class="nav-link">Direct Chat</a>
+            </nav>
+        </div>
+        <div class="header-right">
+            <div id="ollama-status" class="status-badge offline">
+                <span class="status-dot"></span>
+                <span class="status-text">Checking…</span>
+            </div>
+            <button id="btn-benchmarks" class="btn btn-secondary" title="View LLM Benchmarks">
+                <span class="btn-icon">📊</span> Benchmarks
+            </button>
+            <button id="btn-analyze-all" class="btn btn-primary" title="Analyse every ticket">
+                <span class="btn-icon">⚡</span> Analyze All
+            </button>
+        </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- MAIN LAYOUT                                                   -->
+    <!-- ============================================================ -->
+    <main id="app-main">
+
+        <!-- Sidebar: ticket list -->
+        <aside id="sidebar">
+            <div class="sidebar-controls">
+                <input id="search-input" type="text" placeholder="Search tickets…" autocomplete="off">
+                <div class="filter-row">
+                    <select id="filter-priority">
+                        <option value="">All Priorities</option>
+                        <option value="1 - Critical">Critical</option>
+                        <option value="2 - High">High</option>
+                        <option value="3 - Moderate">Moderate</option>
+                        <option value="4 - Low">Low</option>
+                    </select>
+                    <select id="filter-state">
+                        <option value="">All States</option>
+                        <option value="Open">Open</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Pending">Pending</option>
+                    </select>
+                </div>
+            </div>
+            <ul id="ticket-list" class="ticket-list"></ul>
+        </aside>
+
+        <!-- Content: ticket detail + analysis -->
+        <section id="content">
+            <!-- Empty state -->
+            <div id="empty-state" class="empty-state">
+                <div class="empty-icon">📋</div>
+                <h2>Select a Ticket</h2>
+                <p>Choose a ticket from the sidebar to view its details and run AI analysis.</p>
+            </div>
+
+            <!-- Ticket detail (hidden initially) -->
+            <div id="ticket-detail" class="ticket-detail hidden">
+                <!-- Ticket info card -->
+                <div class="card ticket-info-card">
+                    <div class="card-header">
+                        <span id="detail-ticket-id" class="ticket-id-badge"></span>
+                        <span id="detail-priority" class="priority-badge"></span>
+                        <span id="detail-state" class="state-badge"></span>
+                    </div>
+                    <h2 id="detail-short-desc"></h2>
+                    <p id="detail-description" class="description-text"></p>
+                    <div class="meta-row">
+                        <div class="meta-item">
+                            <span class="meta-label">Opened by</span>
+                            <span id="detail-opened-by" class="meta-value"></span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Category</span>
+                            <span id="detail-category" class="meta-value"></span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Opened at</span>
+                            <span id="detail-opened-at" class="meta-value"></span>
+                        </div>
+                    </div>
+                    <button id="btn-analyze" class="btn btn-accent">
+                        <span class="btn-icon">🔍</span> Analyze with AI
+                    </button>
+                </div>
+
+                <!-- Analysis result card (hidden until analysed) -->
+                <div id="analysis-card" class="card analysis-card hidden">
+                    <div class="card-section">
+                        <h3>🤖 AI Summary</h3>
+                        <p id="analysis-summary" class="analysis-text"></p>
+                    </div>
+                    <div class="analysis-grid">
+                        <div class="card-section routed-team">
+                            <h3>👥 Routed Team</h3>
+                            <div id="analysis-team" class="team-badge"></div>
+                        </div>
+                        <div class="card-section">
+                            <h3>📁 Category</h3>
+                            <div id="analysis-category" class="category-value"></div>
+                        </div>
+                        <div class="card-section">
+                            <h3>⚙️ Method</h3>
+                            <div id="analysis-method" class="method-value"></div>
+                        </div>
+                    </div>
+                    <div class="card-section">
+                        <h3>📝 Priority Justification</h3>
+                        <p id="analysis-justification" class="analysis-text"></p>
+                    </div>
+                    <div class="card-section">
+                        <h3>🎯 Suggested Actions</h3>
+                        <ul id="analysis-actions" class="action-list"></ul>
+                    </div>
+                    <div class="card-section">
+                        <h3>💡 Resolution Suggestion</h3>
+                        <p id="analysis-resolution" class="analysis-text resolution-text"></p>
+                    </div>
+
+                    <!-- Performance Metrics -->
+                    <div id="analysis-performance" class="card-section performance-section hidden">
+                        <div class="performance-header">
+                            <h3>⚡ Performance Metrics</h3>
+                            <span id="perf-mode" class="perf-badge">Hybrid</span>
+                        </div>
+                        <div class="performance-grid">
+                            <div class="perf-item">
+                                <span class="perf-label">Latency</span>
+                                <span id="perf-latency" class="perf-value">-</span>
+                            </div>
+                            <div class="perf-item">
+                                <span class="perf-label">Tokens/sec</span>
+                                <span id="perf-tps" class="perf-value">-</span>
+                            </div>
+                            <div class="perf-item">
+                                <span class="perf-label">Prompt</span>
+                                <span id="perf-prompt-tokens" class="perf-value">-</span>
+                            </div>
+                            <div class="perf-item">
+                                <span class="perf-label">Generated</span>
+                                <span id="perf-gen-tokens" class="perf-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading overlay -->
+                <div id="analysis-loading" class="loading-overlay hidden">
+                    <div class="spinner"></div>
+                    <p>Analyzing ticket with AI…</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast container -->
+    <div id="toast-container"></div>
+
+    <!-- Benchmarking Modal -->
+    <div id="benchmark-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📈 LLM Performance Benchmarks</h2>
+                <button id="btn-close-modal" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <span class="stat-label">Avg. Latency</span>
+                        <span id="stat-avg-latency" class="stat-value">-</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Avg. Tokens/sec</span>
+                        <span id="stat-avg-tps" class="stat-value">-</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Total Analysed</span>
+                        <span id="stat-total-count" class="stat-value">-</span>
+                    </div>
+                </div>
+                
+                <div class="benchmark-actions">
+                    <button id="btn-run-benchmark" class="btn btn-accent">
+                        <span class="btn-icon">🚀</span> Run Stress Test
+                    </button>
+                    <p class="helper-text">This will analyze 5 tickets sequentially to measure sustained performance.</p>
+                </div>
+
+                <div class="benchmark-log-container">
+                    <h3>Recent Activity</h3>
+                    <ul id="benchmark-log" class="benchmark-log">
+                        <li class="empty-log">No benchmarks run yet.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

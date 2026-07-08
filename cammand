@@ -1,0 +1,4 @@
+ollama serve
+python app.py
+.venv\Scripts\python app.py
+Note: If the virtual environment is missing dependencies, run .venv\Scripts\python -m pip install -r requirements.txt first.)
